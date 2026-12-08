@@ -1,0 +1,84 @@
+/* NetGuard SOC theme: dark navy, dense, Security Onion style. Colours live here only. */
+:root {
+  --bg: #0f141c;
+  --bg-deep: #0b0f15;
+  --panel: #161d29;
+  --panel-2: #1a2230;
+  --hover: #1d2635;
+  --selected: #1f2c42;
+  --border: #2a3344;
+  --border-strong: #3a4558;
+  --text: #e6eaf0;
+  --muted: #8b97aa;
+  --faint: #5d6a7e;
+  --accent: #4c8dff;
+  --accent-soft: rgba(76, 141, 255, 0.14);
+  --neon: #22d3ee;
+  --neon-glow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 0 12px rgba(34, 211, 238, 0.35);
+
+  --high: #ff8a8a;
+  --high-bg: #4a1f24;
+  --high-line: #e05252;
+  --medium: #f2c063;
+  --medium-bg: #4a3a17;
+  --medium-line: #d9a13b;
+  --none: #a9b6c9;
+  --none-bg: #233044;
+  --ok: #4ade80;
+  --ok-bg: #173a27;
+  --warn: #f2c063;
+
+  --label-benign: #5b6b82;
+  --label-port-scan: #d9a13b;
+  --label-http-flood: #e05252;
+  --label-slow-http: #c2569a;
+  --label-unknown: #8b97aa;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --sidebar: 220px;
+  --topbar: 56px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  color-scheme: dark;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--bg); }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; }
+h1 { font-size: 18px; }
+h2 { font-size: 15px; }
+h3 { font-size: 13px; }
+p { margin: 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent-soft); }
+
+.mono { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.num { font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: #283244; border-radius: 6px; border: 2px solid var(--bg-deep); }
+::-webkit-scrollbar-thumb:hover { background: #33405a; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
