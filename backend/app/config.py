@@ -1,0 +1,101 @@
+"""Settings read from backend/.env and the environment (prefix NG_).
+
+Relative paths are resolved from the backend folder, so the server behaves the same
+whichever folder it is started from.
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="NG_",
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Server
+    host: str = "127.0.0.1"
+    port: int = Field(8091, ge=1, le=65535)
+
+    # Storage
+    data_dir: Path = Path("data")
+    db_file: Path = Path("netguard.db")
+    capture_dir: Path = Path("captures")
+    work_dir: Path = Path("work")
+    max_upload_mb: int = Field(2048, ge=1)
+
+    # Logging
+    log_dir: Path = Path("logs")
+    log_level: str = "INFO"
+    log_max_bytes: int = Field(5 * 1024 * 1024, ge=1024)
+    log_backup_count: int = Field(5, ge=0)
+
+    # AI pipeline (phase 5). Optional until then, so the server starts without them.
+    pipeline_python: Path | None = None
+    pipeline_script: Path | None = None
+    pipeline_dir: Path | None = None
+    model_path: Path | None = None
+    pipeline_timeout_s: int = Field(1800, ge=1)
+
+    @field_validator("log_level")
+    @classmethod
+    def _upper_level(cls, value: str) -> str:
+        value = value.upper()
+        if value not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+            raise ValueError(f"unknown log level {value!r}")
+        return value
+
+    @field_validator("pipeline_python", "pipeline_script", "pipeline_dir", "model_path", mode="before")
+    @classmethod
+    def _empty_is_none(cls, value):
+        return None if value in ("", None) else value
+
+    # Resolved paths -------------------------------------------------------
+    def _abs(self, path: Path, base: Path = BACKEND_DIR) -> Path:
+        return path if path.is_absolute() else (base / path).resolve()
+
+    @property
+    def data_path(self) -> Path:
+        return self._abs(self.data_dir)
+
+    @property
+    def db_path(self) -> Path:
+        return self._abs(self.db_file, self.data_path)
+
+    @property
+    def capture_path(self) -> Path:
+        return self._abs(self.capture_dir, self.data_path)
+
+    @property
+    def work_path(self) -> Path:
+        return self._abs(self.work_dir, self.data_path)
+
+    @property
+    def log_path(self) -> Path:
+        return self._abs(self.log_dir)
+
+    @property
+    def database_url(self) -> str:
+        return f"sqlite:///{self.db_path.as_posix()}"
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
+    def ensure_dirs(self) -> None:
+        for folder in (self.data_path, self.capture_path, self.work_path, self.log_path, self.db_path.parent):
+            folder.mkdir(parents=True, exist_ok=True)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
