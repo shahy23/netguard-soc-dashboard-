@@ -14,7 +14,7 @@ def assert_error(response, status, code):
 def test_health_ok(client):
     body = client.get("/health").json()
     assert body["status"] == "ok"
-    assert body["database"] == {"ok": True, "schema_revision": "0001", "up_to_date": True}
+    assert body["database"] == {"ok": True, "schema_revision": "0004", "up_to_date": True}
     assert body["pipeline"]["ready"] is False
     assert set(body["pipeline"]["checks"].values()) == {"not set"}
 
@@ -34,34 +34,37 @@ def test_health_reports_missing_pipeline_files(settings, tmp_path):
 
 
 # --- /api/settings ---------------------------------------------------------
-def test_settings_defaults(client):
-    assert client.get("/api/settings").json() == {
+def test_settings_defaults(client, users):
+    assert client.get("/api/settings", headers=users["tier1"]).json() == {
         "analyst_name": "Analyst", "refresh_interval_s": 30, "auto_analyze": True, "default_page_size": 100}
 
 
-def test_settings_partial_update_is_stored(client, db):
-    r = client.put("/api/settings", json={"refresh_interval_s": 60, "auto_analyze": False})
+def test_settings_partial_update_is_stored(client, db, users):
+    h = users["tier3"]
+    r = client.put("/api/settings", headers=h, json={"refresh_interval_s": 60, "auto_analyze": False})
     assert r.status_code == 200
     assert r.json()["refresh_interval_s"] == 60
     assert r.json()["analyst_name"] == "Analyst"           # untouched keys keep their value
-    assert client.get("/api/settings").json()["auto_analyze"] is False
+    assert client.get("/api/settings", headers=h).json()["auto_analyze"] is False
     from app.models import Setting
     assert db.get(Setting, "refresh_interval_s").value == "60"
 
 
-def test_settings_rejects_unknown_key(client):
-    err = assert_error(client.put("/api/settings", json={"colour": "red"}), 422, "validation_error")
+def test_settings_rejects_unknown_key(client, users):
+    err = assert_error(client.put("/api/settings", headers=users["tier3"], json={"colour": "red"}), 422,
+                       "validation_error")
     assert err["details"][0]["field"] == "colour"
 
 
-def test_settings_rejects_out_of_range(client):
-    err = assert_error(client.put("/api/settings", json={"refresh_interval_s": 1}), 422, "validation_error")
+def test_settings_rejects_out_of_range(client, users):
+    h = users["tier3"]
+    err = assert_error(client.put("/api/settings", headers=h, json={"refresh_interval_s": 1}), 422, "validation_error")
     assert err["details"][0]["field"] == "refresh_interval_s"
-    assert client.get("/api/settings").json()["refresh_interval_s"] == 30   # nothing stored
+    assert client.get("/api/settings", headers=h).json()["refresh_interval_s"] == 30   # nothing stored
 
 
-def test_settings_rejects_non_json(client):
-    r = client.put("/api/settings", content=b"not json", headers={"content-type": "application/json"})
+def test_settings_rejects_non_json(client, users):
+    r = client.put("/api/settings", content=b"not json", headers={**users["tier3"], "content-type": "application/json"})
     assert_error(r, 422, "validation_error")
 
 

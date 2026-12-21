@@ -8,14 +8,17 @@ from sqlalchemy.exc import IntegrityError
 from app.models import AnalysisJob, Base, Capture, PipelineRun, Flow, Alert, AlertFlow
 
 EXPECTED_TABLES = {"captures", "analysis_jobs", "pipeline_runs", "flows", "alerts", "alert_flows",
-                   "alert_events", "packet_index", "devices", "segments", "settings", "alembic_version"}
+                   "alert_events", "packet_index", "devices", "segments", "settings", "users", "auth_sessions",
+                   "alembic_version"}
 
 
+@pytest.mark.fresh_db
 def test_migration_creates_every_table(client):
     tables = set(inspect(client.app.state.engine).get_table_names())
     assert tables == EXPECTED_TABLES
 
 
+@pytest.mark.fresh_db
 def test_migration_matches_models(client):
     """If this fails, app/models.py changed without a new Alembic migration."""
     with client.app.state.engine.connect() as conn:
@@ -29,15 +32,24 @@ def test_sqlite_pragmas(client):
         assert conn.execute(text("PRAGMA journal_mode")).scalar() == "wal"
 
 
+@pytest.mark.fresh_db
 def test_startup_twice_is_safe(settings):
     """Restarting the server on an existing database must not fail or lose data."""
     from fastapi.testclient import TestClient
     from app.main import create_app
 
+    from conftest import PASSWORD, bearer, login
+    from app.services import accounts
+
     with TestClient(create_app(settings)) as c1:
-        c1.put("/api/settings", json={"analyst_name": "Lobna"})
-    with TestClient(create_app(settings)) as c2:
-        assert c2.get("/api/settings").json()["analyst_name"] == "Lobna"
+        s = c1.app.state.session_factory()
+        accounts.create_user(s, "lead", PASSWORD, tier=3)
+        s.commit()
+        s.close()
+        token = login(c1, "lead").json()["token"]
+        c1.put("/api/settings", headers=bearer(token), json={"analyst_name": "Lobna"})
+    with TestClient(create_app(settings)) as c2:   # same token still valid after a restart
+        assert c2.get("/api/settings", headers=bearer(token)).json()["analyst_name"] == "Lobna"
 
 
 def _capture(**kw):

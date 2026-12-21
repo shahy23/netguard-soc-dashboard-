@@ -39,12 +39,29 @@ class Settings(BaseSettings):
     log_max_bytes: int = Field(5 * 1024 * 1024, ge=1024)
     log_backup_count: int = Field(5, ge=0)
 
-    # AI pipeline (phase 5). Optional until then, so the server starts without them.
+    # Sign-in (phase 2)
+    session_idle_hours: float = Field(8, gt=0)       # signed out after this long without a request
+    session_max_hours: float = Field(12, gt=0)       # and always after this long (one shift)
+    login_max_failures: int = Field(5, ge=1)         # wrong passwords in a row before a lock
+    login_lock_minutes: float = Field(15, gt=0)
+
+    # Job runner (phase 4)
+    job_worker: bool = True                          # false = no background thread (tests drive jobs by hand)
+    job_poll_seconds: float = Field(2.0, gt=0)       # how often the idle worker looks for queued jobs
+
+    # AI pipeline (later phase). Optional until then, so the server starts without them.
     pipeline_python: Path | None = None
     pipeline_script: Path | None = None
     pipeline_dir: Path | None = None
     model_path: Path | None = None
     pipeline_timeout_s: int = Field(1800, ge=1)
+
+    # Results (phase 6). Comma-separated labels the model may write, e.g. "BENIGN,DDoS,PortScan".
+    # Empty = any label is accepted. A result with a label outside the list is refused as a whole.
+    known_labels: str = ""
+
+    # Lab topology (phase 7): a JSON copy of the dashboard's src/config/labTopology.js.
+    topology_file: Path = Path("app/data/lab_topology.json")
 
     @field_validator("log_level")
     @classmethod
@@ -59,9 +76,17 @@ class Settings(BaseSettings):
     def _empty_is_none(cls, value):
         return None if value in ("", None) else value
 
+    @property
+    def known_label_set(self) -> set[str]:
+        return {label.strip() for label in self.known_labels.split(",") if label.strip()}
+
     # Resolved paths -------------------------------------------------------
     def _abs(self, path: Path, base: Path = BACKEND_DIR) -> Path:
         return path if path.is_absolute() else (base / path).resolve()
+
+    @property
+    def topology_path(self) -> Path:
+        return self._abs(self.topology_file)
 
     @property
     def data_path(self) -> Path:

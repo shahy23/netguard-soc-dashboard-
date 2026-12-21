@@ -7,3 +7,7 @@ requires-python = ">=3.11"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = [
+    "fresh_db: start from an empty database file, so startup runs every migration",
+    "worker: run the real background job thread (other tests call runner.run_once())",
+]

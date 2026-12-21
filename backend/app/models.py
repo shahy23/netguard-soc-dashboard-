@@ -40,14 +40,18 @@ class Capture(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     file_name: Mapped[str] = mapped_column(String(255))            # name as uploaded
-    path: Mapped[str] = mapped_column(String(1024), unique=True)   # where it is stored on disk
+    path: Mapped[str] = mapped_column(String(1024), unique=True)   # file name inside the capture folder
     sha256: Mapped[str] = mapped_column(String(64), unique=True)   # catches duplicate uploads
     size_bytes: Mapped[int] = mapped_column(Integer)
     format: Mapped[str] = mapped_column(String(10))
-    packet_count: Mapped[int | None] = mapped_column(Integer)      # filled by the indexer
+    packet_count: Mapped[int | None] = mapped_column(Integer)      # filled by the indexer; None = not indexed
+    total_bytes: Mapped[int | None] = mapped_column(Integer)       # sum of packet lengths on the wire
+    snap_length: Mapped[int | None] = mapped_column(Integer)
+    index_warnings: Mapped[str | None] = mapped_column(Text)       # JSON list, e.g. "capture cut off"
     first_ts: Mapped[float | None] = mapped_column(Float)
     last_ts: Mapped[float | None] = mapped_column(Float)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    uploaded_by: Mapped[str | None] = mapped_column(String(32))    # username
 
     jobs: Mapped[list[AnalysisJob]] = relationship(back_populates="capture", cascade="all, delete-orphan",
                                                    passive_deletes=True)
@@ -206,3 +210,42 @@ class Setting(Base):
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[str] = mapped_column(Text)                      # JSON-encoded
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+# --- Authentication (phase 2) ----------------------------------------------------------------
+TIERS = (1, 2, 3)
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (CheckConstraint("tier IN (1, 2, 3)", name="ck_users_tier"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String(32), unique=True)     # stored lower-case
+    name: Mapped[str] = mapped_column(String(100))                     # shown in the top bar
+    password_hash: Mapped[str] = mapped_column(String(255))            # scrypt, never the password
+    tier: Mapped[int] = mapped_column(Integer, default=1)              # 1 triage, 2 investigate, 3 senior
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)     # may manage users, any tier
+    disabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
+    password_changed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    sessions: Mapped[list[AuthSession]] = relationship(back_populates="user", cascade="all, delete-orphan",
+                                                       passive_deletes=True)
+
+
+class AuthSession(Base):
+    """One signed-in browser. Only the SHA-256 of the token is stored, so a copied database gives no access."""
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)            # absolute limit (12 h)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    client_ip: Mapped[str | None] = mapped_column(String(45))
+
+    user: Mapped[User] = relationship(back_populates="sessions")

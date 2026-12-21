@@ -24,6 +24,7 @@ def make_engine(settings: Settings) -> Engine:
         cur.execute("PRAGMA foreign_keys=ON")     # enforce ON DELETE CASCADE
         cur.execute("PRAGMA journal_mode=WAL")    # readers don't block the worker's writes
         cur.execute("PRAGMA synchronous=NORMAL")
+        cur.execute("PRAGMA cache_size=-65536")   # 64 MiB page cache: big inserts (packet index, flows) ~2x faster
         cur.close()
 
     return engine

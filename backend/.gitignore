@@ -4,5 +4,5 @@ __pycache__/
 .pytest_cache/
 .env
 # Runtime data: database, uploaded captures, job work folders, logs
-data/
-logs/
+/data/
+/logs/

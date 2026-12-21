@@ -1,6 +1,7 @@
 """GET / PUT /api/settings: dashboard preferences stored in the settings table.
 
 Only known keys are accepted; each has a type and a default. PUT is a partial update.
+Every signed-in user may read them; only Tier 3 may change them.
 """
 from __future__ import annotations
 
@@ -11,8 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..deps import get_db
+from ..deps import get_db, require
 from ..models import Setting
+from ..permissions import Permission
+from ..services.accounts import Signed
 
 router = APIRouter(prefix="/api/settings", tags=["system"])
 
@@ -44,12 +47,13 @@ def read_settings(db: Session) -> SettingsOut:
 
 
 @router.get("", response_model=SettingsOut)
-def get_settings(db: Session = Depends(get_db)):
+def get_settings(db: Session = Depends(get_db), _me: Signed = Depends(require(Permission.VIEW))):
     return read_settings(db)
 
 
 @router.put("", response_model=SettingsOut)
-def put_settings(update: SettingsUpdate, db: Session = Depends(get_db)):
+def put_settings(update: SettingsUpdate, db: Session = Depends(get_db),
+                 _me: Signed = Depends(require(Permission.SETTINGS_WRITE))):
     for key, value in update.model_dump(exclude_unset=True, exclude_none=True).items():
         row = db.get(Setting, key)
         if row is None:
