@@ -26,7 +26,7 @@ registerHooks({
 })
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const src = (file) => import(pathToFileURL(path.resolve(here, '../../../src', file)).href)
+const src = (file) => import(pathToFileURL(path.resolve(here, '../../../Frontend/src', file)).href)
 const { countBy, histogram, labelsIn, labelSeries, sumBy, sumByKey, timeBuckets, topEntries, uniqueCount } = await src('utils/stats.js')
 const { groupAlerts } = await src('utils/alerts.js')
 const { labelText } = await src('utils/labels.js')

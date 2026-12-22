@@ -18,7 +18,7 @@ registerHooks({
 })
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const { alertIdFromKey, alertKey } = await import(pathToFileURL(path.resolve(here, '../../../src/utils/alerts.js')).href)
+const { alertIdFromKey, alertKey } = await import(pathToFileURL(path.resolve(here, '../../../Frontend/src/utils/alerts.js')).href)
 
 const input = JSON.parse(readFileSync(0, 'utf8'))
 console.log(JSON.stringify({

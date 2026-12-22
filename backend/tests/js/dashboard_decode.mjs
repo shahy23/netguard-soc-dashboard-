@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const decoder = pathToFileURL(path.resolve(here, '../../../src/importers/pcap.js')).href
+const decoder = pathToFileURL(path.resolve(here, '../../../Frontend/src/importers/pcap.js')).href
 const { parsePcap, conversationKey } = await import(decoder)
 
 const file = readFileSync(process.argv[2])
