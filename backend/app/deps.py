@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPBearer
 from sqlalchemy.orm import Session
 
 from .config import Settings
@@ -37,8 +38,14 @@ def bearer_token(request: Request) -> str | None:
     return None
 
 
+# Declares the token in the API docs, so /docs gets an "Authorize" button that sends it with every request.
+# auto_error=False: the checks below still give the usual error messages.
+bearer_scheme = HTTPBearer(auto_error=False, scheme_name="token",
+                           description="Paste the `token` from POST /api/auth/login (without \"Bearer\").")
+
+
 def current_user(request: Request, db: Session = Depends(get_db),
-                 settings: Settings = Depends(get_settings_dep)) -> Signed:
+                 settings: Settings = Depends(get_settings_dep), _docs=Depends(bearer_scheme)) -> Signed:
     token = bearer_token(request)
     if token is None:
         raise _unauthorized("Sign in first.")

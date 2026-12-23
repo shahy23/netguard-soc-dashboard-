@@ -94,6 +94,10 @@ curl -H "Authorization: Bearer <token>" -F "file=@D:\captures\sess_b01.pcap" htt
 
 Tier 2 or higher. The file must be an Ethernet `.pcap` or `.pcapng`, at most `NG_MAX_UPLOAD_MB` (2048 MB).
 It is stored as `data\captures\<sha256>.pcap`; uploading the same bytes twice is refused.
+`GET /api/captures/{id}/file` (Tier 2+) gives the file back; the dashboard's PCAP page uses it.
+
+The dashboard can do all of this from the browser: see "How to upload captures to the backend" in the
+dashboard's README ([Frontend/README.md](../Frontend/README.md)).
 
 ## Jobs
 
@@ -166,8 +170,42 @@ GET /api/topology                            segments, devices, capture point   
 GET /api/filters/options                     runs, labels, protocols for the Filters menu                  Tier 1+
 ```
 
-The lab topology is `app\data\lab_topology.json`, a copy of the dashboard's `src\config\labTopology.js`
+The lab topology is `app\data\lab_topology.json`, a copy of the dashboard's `Frontend\src\config\labTopology.js`
 (change both when the lab changes; a test checks they are equal).
+
+## Live updates (Server-Sent Events)
+
+```
+POST /api/stream/ticket                      {"ticket": "...", "expires_in_s": 60}   one use, Tier 1+
+GET  /api/stream?ticket=...                  text/event-stream   (or with Authorization: Bearer <token>)
+```
+
+Events: `ready` (first), `job`, `capture`, `results`, `alert`, `settings`, `reset` (reload: missed events are
+gone), `signed_out` (the stream ends), and a `: keep-alive` comment every 15 s. Each event has an id; a reconnect
+with `Last-Event-ID` (EventSource sends it by itself) or `?last_event_id=N` resumes after it. Events are kept 24 h.
+
+Watch it from PowerShell (curl.exe, not the PowerShell alias):
+
+```
+$tok = (Invoke-RestMethod -Method Post http://127.0.0.1:8091/api/auth/login -ContentType application/json `
+        -Body '{"username":"lead","password":"..."}').token
+curl.exe -N -H "Authorization: Bearer $tok" http://127.0.0.1:8091/api/stream
+```
+
+In a browser instead: open http://127.0.0.1:8091/docs, sign in with **POST /api/auth/login** (Try it out),
+copy the `token`, click **Authorize** (top right), paste it and confirm. Every request from that page then sends
+it, and the page remembers it after a reload until you click Logout in that box. To watch the stream there, press
+F12 → Console and run:
+
+```js
+const tok = JSON.parse(localStorage.authorized).token.value;
+const { ticket } = await (await fetch("/api/stream/ticket", { method: "POST", headers: { Authorization: "Bearer " + tok } })).json();
+const es = new EventSource("/api/stream?ticket=" + ticket);
+for (const k of ["ready", "job", "capture", "results", "alert", "settings", "reset", "signed_out"])
+  es.addEventListener(k, e => console.log(e.lastEventId, k, JSON.parse(e.data)));
+```
+
+`es.close()` stops it.
 
 ## Changing the database
 

@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     # Empty = any label is accepted. A result with a label outside the list is refused as a whole.
     known_labels: str = ""
 
-    # Lab topology (phase 7): a JSON copy of the dashboard's src/config/labTopology.js.
+    # Lab topology (phase 7): a JSON copy of the dashboard's Frontend/src/config/labTopology.js.
     topology_file: Path = Path("app/data/lab_topology.json")
 
     @field_validator("log_level")

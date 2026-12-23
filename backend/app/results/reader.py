@@ -1,7 +1,7 @@
 """Reading the AI pipeline's result files (the "validate" step of the flow). See docs/RESULTS_FORMAT.md.
 
     flows.csv        required. One row per flow, columns named as the dashboard's flow CSV importer reads them
-                     (src/importers/flowCsv.js): CICFlowMeter and src/flow_extractor.py names both work.
+                     (Frontend/src/importers/flowCsv.js): CICFlowMeter and src/flow_extractor.py names both work.
     predictions.csv  optional. flow id, label, confidence. Without it the flows file needs its own Label column.
     meta.json        optional. {"extractor_version": ..., "model_name": ..., "model_version": ...}
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from ..packets.decode import conversation_key
 
-# Same names as COLUMNS in src/importers/flowCsv.js (compared trimmed and lower-case).
+# Same names as COLUMNS in Frontend/src/importers/flowCsv.js (compared trimmed and lower-case).
 FLOW_COLUMNS = {
     "flow_id": ["flow id", "flow_id"],
     "src_ip": ["src ip", "source ip"],
@@ -87,7 +87,7 @@ class Results:
 
 
 def is_benign(label: str) -> bool:
-    """Same rule as isBenignLabel() in src/utils/labels.js."""
+    """Same rule as isBenignLabel() in Frontend/src/utils/labels.js."""
     return label.strip().lower() == "benign"
 
 

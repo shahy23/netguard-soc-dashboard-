@@ -203,6 +203,17 @@ def test_get_capture(client, users):
     assert_error(client.get(f"/api/captures/{cap_id}"), 401, "unauthorized")
 
 
+
+def test_capture_file_download(client, users, settings):
+    data = make_pcap(packets=20)
+    cap_id = upload(client, users["tier2"], data, "dl.pcap").json()["capture"]["id"]
+    r = client.get(f"/api/captures/{cap_id}/file", headers=users["tier2"])
+    assert r.status_code == 200 and r.content == data
+    assert 'filename="dl.pcap"' in r.headers["content-disposition"]
+    assert_error(client.get(f"/api/captures/{cap_id}/file", headers=users["tier1"]), 403, "forbidden")
+    assert_error(client.get(f"/api/captures/{cap_id}/file"), 401, "unauthorized")
+    assert_error(client.get("/api/captures/999/file", headers=users["tier2"]), 404, "not_found")
+
 # --- delete ------------------------------------------------------------------------------------
 def test_delete_removes_file_and_rows(client, users, db, settings):
     cap_id = _upload_many(client, users["tier2"], ["a.pcap"])[0]

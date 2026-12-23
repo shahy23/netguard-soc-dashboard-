@@ -5,12 +5,13 @@
     GET    /api/captures/{id}     with all its jobs            Tier 1+
     DELETE /api/captures/{id}                                  Tier 3    204
     POST   /api/captures/{id}/analyze  start a job (when auto_analyze was off)   Tier 2+   201
+    GET    /api/captures/{id}/file     the capture file itself (the PCAP page reads it)   Tier 2+
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -43,11 +44,11 @@ async def upload(request: Request, me: Signed = Depends(require(Permission.CAPTU
     received = await svc.receive_upload(request, settings)
     try:
         auto = (await run_in_threadpool(read_settings, db)).auto_analyze
-        capture, job = await run_in_threadpool(svc.register_capture, db, settings, received, me.user.username, auto)
+        capture, job = await run_in_threadpool(svc.register_capture, db, settings, received, me.user.username, auto,
+                                               request.app.state.bus)
     finally:
         received.part_path.unlink(missing_ok=True)     # already moved on success; removed on any failure
     if job is not None:
-        request.app.state.bus.publish("job", svc.job_json(job))
         wake_runner(request)
     body = {"capture": svc.capture_json(capture, job), "job": svc.job_json(job) if job else None}
     return JSONResponse(jsonable_encoder(body), status_code=201)
@@ -89,10 +90,23 @@ def get_capture(capture_id: int, db: Session = Depends(get_db), _me: Signed = De
     return svc.capture_json(capture, latest, with_jobs=True)
 
 
+@router.get("/{capture_id}/file", response_class=FileResponse,
+            responses={200: {"content": {"application/vnd.tcpdump.pcap": {}}, "description": "the capture file"}})
+def capture_file(capture_id: int, db: Session = Depends(get_db), settings: Settings = Depends(get_settings_dep),
+                 _me: Signed = Depends(require(Permission.PACKETS_VIEW))):
+    """The stored file, byte for byte, for the dashboard's PCAP page (it decodes packets in the browser)."""
+    capture = _get(db, capture_id)
+    path = settings.capture_path / capture.path
+    if not path.is_file():
+        raise not_found(f"The file of capture {capture_id}")
+    return FileResponse(path, media_type="application/vnd.tcpdump.pcap", filename=capture.file_name)
+
+
 @router.delete("/{capture_id}", status_code=204)
-def delete_capture(capture_id: int, db: Session = Depends(get_db), settings: Settings = Depends(get_settings_dep),
+def delete_capture(capture_id: int, request: Request, db: Session = Depends(get_db),
+                   settings: Settings = Depends(get_settings_dep),
                    _me: Signed = Depends(require(Permission.CAPTURES_DELETE))):
-    svc.delete_capture(db, settings, _get(db, capture_id))
+    svc.delete_capture(db, settings, _get(db, capture_id), request.app.state.bus)
     return Response(status_code=204)
 
 

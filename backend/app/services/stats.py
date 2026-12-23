@@ -1,7 +1,7 @@
 """The numbers behind Overview, Analytics, Devices and the network map.
 
 Each function does in SQL what the page does in the browser over the flows left after the global filters
-(src/hooks/useFilters.jsx), so the backend shows the same numbers the dashboard computed:
+(Frontend/src/hooks/useFilters.jsx), so the backend shows the same numbers the dashboard computed:
     OverviewPage.jsx, AnalyticsPage.jsx (+ analytics/ComparePeriods.jsx), utils/deviceStats.js,
     DeviceDetailPage.jsx, network-map/buildGraph.js, helpers in utils/stats.js.
 

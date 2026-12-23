@@ -1,4 +1,4 @@
-// Runs the dashboard's own alert id rule (alertIdFromKey in src/utils/alerts.js) on keys read from stdin
+// Runs the dashboard's own alert id rule (alertIdFromKey in Frontend/src/utils/alerts.js) on keys read from stdin
 // (a JSON list) and prints the ids as a JSON list. tests/test_results.py compares them with the backend's.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'

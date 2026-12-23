@@ -7,11 +7,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from . import __version__
-from .api import alerts, auth, captures, flows, health, jobs, packets, settings as settings_api, stats, users
+from .api import alerts, auth, captures, flows, health, jobs, packets, settings as settings_api, stats, stream, users
 from .config import Settings, get_settings
 from .db import make_engine, make_session_factory, session_scope
 from .errors import install_error_handlers
-from .events import EventBus
+from .events import EventBus, prune as prune_events
 from .jobs.runner import JobRunner, recover_interrupted
 from .logging_setup import setup_logging
 from .migrations import head_revision, upgrade_to_head
@@ -49,7 +49,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if any(recovered.values()):
             log.info("Jobs interrupted by the last shutdown: %s queued again, %s cancelled",
                      recovered["requeued"], recovered["cancelled"])
-        app.state.bus = EventBus()
+        app.state.bus = EventBus(app.state.session_factory)
+        app.state.stream_tickets = stream.TicketStore()
+        for db in session_scope(app.state.session_factory):
+            if pruned := prune_events(db):
+                log.info("Removed %s old live-update events", pruned)
         app.state.runner = JobRunner(settings, app.state.session_factory, app.state.bus)
         if settings.job_worker:
             app.state.runner.start()
@@ -61,7 +65,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine.dispose()
         log.info("NetGuard backend stopped")
 
-    app = FastAPI(title="NetGuard offline-analysis backend", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="NetGuard offline-analysis backend", version=__version__, lifespan=lifespan,
+                  # /docs remembers the token after "Authorize" (in this browser's local storage) across reloads
+                  swagger_ui_parameters={"persistAuthorization": True})
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
@@ -74,4 +80,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(flows.runs_router)
     app.include_router(alerts.router)
     app.include_router(stats.router)
+    app.include_router(stream.router)
     return app

@@ -17,6 +17,8 @@ import sys
 
 from .config import get_settings
 
+SHUTDOWN_WAIT_S = 3
+
 
 def _serve() -> None:
     import uvicorn
@@ -24,7 +26,10 @@ def _serve() -> None:
     from .main import create_app
     settings = get_settings()
     # log_config=None: keep our rotating log files instead of uvicorn's own logging setup.
-    uvicorn.run(create_app(settings), host=settings.host, port=settings.port, log_config=None)
+    # timeout_graceful_shutdown: live-update streams never end by themselves, so on Ctrl+C don't wait for them
+    # longer than this (the browsers reconnect when the server is back).
+    uvicorn.run(create_app(settings), host=settings.host, port=settings.port, log_config=None,
+                timeout_graceful_shutdown=SHUTDOWN_WAIT_S)
 
 
 def _read_password(from_stdin: bool) -> str:

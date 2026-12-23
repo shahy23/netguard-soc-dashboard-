@@ -22,7 +22,7 @@ def test_topology_copy_equals_the_dashboard(settings):
     script = ("import { pathToFileURL } from 'node:url';"
               "const t = await import(pathToFileURL(process.argv[1]).href);"
               "console.log(JSON.stringify({segments: t.SEGMENTS, capture: t.CAPTURE, devices: t.DEVICES, device_type_text: t.DEVICE_TYPE_TEXT}))")
-    lab_js = settings.topology_path.parents[2].parent /"Frontend" / "src" / "config" / "labTopology.js"
+    lab_js = settings.topology_path.parents[2].parent / "Frontend" / "src" / "config" / "labTopology.js"
     out = subprocess.run([NODE, "--input-type=module", "-e", script, str(lab_js)], capture_output=True, text=True,
                          encoding="utf-8", check=True, timeout=60).stdout
     assert load_topology(settings.topology_path).as_json() == json.loads(out)

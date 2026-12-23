@@ -14,7 +14,7 @@ def assert_error(response, status, code):
 def test_health_ok(client):
     body = client.get("/health").json()
     assert body["status"] == "ok"
-    assert body["database"] == {"ok": True, "schema_revision": "0004", "up_to_date": True}
+    assert body["database"] == {"ok": True, "schema_revision": "0006", "up_to_date": True}
     assert body["pipeline"]["ready"] is False
     assert set(body["pipeline"]["checks"].values()) == {"not set"}
 

@@ -1,6 +1,6 @@
 """Overview, Analytics, Devices, network map, topology and the filter choices.
 
-Every endpoint takes the top bar's global filters (src/hooks/useFilters.jsx):
+Every endpoint takes the top bar's global filters (Frontend/src/hooks/useFilters.jsx):
     run_id      one classification run (the dashboard's "session")
     capture_id  flows of one capture
     range       all | 5m | 15m | 1h | 6h | 24h, counted back from the newest flow

@@ -1,4 +1,4 @@
-"""Sign in / out, matching what the dashboard already calls (src/api/auth.js):
+"""Sign in / out, matching what the dashboard already calls (Frontend/src/api/auth.js):
 
     POST /api/auth/login     {"username", "password"} -> 200 {"token", "user": {...}}   401 wrong   429 locked
     POST /api/auth/logout    Bearer                   -> 204

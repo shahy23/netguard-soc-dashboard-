@@ -28,6 +28,7 @@ from starlette.requests import Request
 
 from ..config import Settings
 from ..errors import ApiError
+from ..events import record
 from ..models import AlertFlow, AnalysisJob, Capture, Flow, PipelineRun
 from ..pcap_format import SNIFF_BYTES, CaptureFormatError, CaptureInfo, could_be_capture, sniff
 from .alerts import refresh_alerts
@@ -191,7 +192,7 @@ def _duplicate(existing: Capture) -> ApiError:
 
 
 def register_capture(db: Session, settings: Settings, received: Received, username: str | None,
-                     auto_analyze: bool) -> tuple[Capture, AnalysisJob | None]:
+                     auto_analyze: bool, bus=None) -> tuple[Capture, AnalysisJob | None]:
     existing = db.scalar(select(Capture).where(Capture.sha256 == received.sha256))
     if existing:
         received.part_path.unlink(missing_ok=True)
@@ -209,6 +210,10 @@ def register_capture(db: Session, settings: Settings, received: Received, userna
         if auto_analyze:
             job = AnalysisJob(capture_id=capture.id, state="queued", progress=0)
             db.add(job)
+            db.flush()
+        record(db, "capture", {"action": "added", "capture": capture_json(capture, job)}, bus)
+        if job is not None:
+            record(db, "job", job_json(job, capture.file_name), bus)
         db.commit()
     except IntegrityError:
         # Two identical uploads at the same moment: the other one won. Its row owns the (identical) file.
@@ -232,7 +237,7 @@ def capture_file(settings: Settings, capture: Capture) -> Path:
 
 
 # --- deleting ---------------------------------------------------------------------------------
-def delete_capture(db: Session, settings: Settings, capture: Capture) -> dict:
+def delete_capture(db: Session, settings: Settings, capture: Capture, bus=None) -> dict:
     # First write = SQLite's write lock: from here until commit the job runner can't claim this capture's jobs.
     db.execute(update(AnalysisJob).where(AnalysisJob.capture_id == capture.id, AnalysisJob.state == "queued")
                .values(state="cancelled"))
@@ -254,6 +259,8 @@ def delete_capture(db: Session, settings: Settings, capture: Capture) -> dict:
     db.delete(capture)            # the database cascades: jobs, runs, flows, alert links, packet index
     db.flush()
     alerts = refresh_alerts(db, alert_ids)
+    record(db, "capture", {"action": "deleted", "id": capture.id, "file_name": capture.file_name,
+                           "alerts_deleted": alerts["deleted"], "alerts_updated": alerts["updated"]}, bus)
     db.commit()
 
     # Files go only after the database commit: a failed commit must leave the capture intact.

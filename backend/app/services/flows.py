@@ -1,6 +1,6 @@
 """Queries behind the Network Traffic and Alerts pages: filters, and the JSON shapes.
 
-Filters follow the dashboard's own (src/hooks/useFilters.jsx): run (the dashboard calls it "session"), a time
+Filters follow the dashboard's own (Frontend/src/hooks/useFilters.jsx): run (the dashboard calls it "session"), a time
 window, source / destination IP as a substring, protocol, label. Times in and out are epoch milliseconds,
 as `tsMs` in the dashboard.
 """

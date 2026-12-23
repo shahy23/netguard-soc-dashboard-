@@ -66,7 +66,7 @@ Shown with the run (`GET /api/runs`, a flow's detail).
 
 1. The job's earlier run is removed and the new flows stored, in one transaction.
 2. Malicious flows are grouped into alerts: same label + same source IP + same destination IP = one alert,
-   with the dashboard's own id (`ALR-` + the same hash of `label|src|dst` as `src/utils/alerts.js`).
+   with the dashboard's own id (`ALR-` + the same hash of `label|src|dst` as `Frontend/src/utils/alerts.js`).
    An alert can gather flows from several captures.
 3. An alert keeps its id, status, assignee and notes when its flows are replaced. A **closed** alert reopens
    when new activity arrives: more flows than before, or flows later than its last-seen time; its timeline

@@ -1,8 +1,8 @@
 """The lab topology: segments, devices and where the lab captures (decision 18: a JSON copy of the dashboard's
-src/config/labTopology.js, in app/data/lab_topology.json or NG_TOPOLOGY_FILE).
+Frontend/src/config/labTopology.js, in app/data/lab_topology.json or NG_TOPOLOGY_FILE).
 
 Loaded and checked at startup, kept in app.state.topology, and copied into the segments / devices tables.
-Device lookups follow src/utils/devices.js: a router is found by any of its interface addresses; an address
+Device lookups follow Frontend/src/utils/devices.js: a router is found by any of its interface addresses; an address
 not in the file is an "unknown device", placed in a segment by its subnet when it falls in one.
 """
 from __future__ import annotations

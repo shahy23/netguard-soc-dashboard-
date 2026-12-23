@@ -46,7 +46,7 @@ def check_password_policy(password: str, username: str) -> None:
 
 
 def user_json(user: User) -> dict:
-    """The user as the dashboard expects it (src/api/auth.js): username, name, tier, plus what they may do."""
+    """The user as the dashboard expects it (Frontend/src/api/auth.js): username, name, tier, plus what they may do."""
     return {"id": user.id, "username": user.username, "name": user.name, "tier": user.tier,
             "is_admin": user.is_admin, "disabled": user.disabled,
             "permissions": permissions_for(user.tier, user.is_admin),
@@ -170,6 +170,16 @@ def resolve(db: Session, settings: Settings, token: str) -> Signed | None:
     if now - session.last_seen_at >= _TOUCH_EVERY:
         session.last_seen_at = now
     return Signed(user, session)
+
+
+def session_still_valid(db: Session, settings: Settings, session_id: int) -> bool:
+    """Like resolve(), but without counting as activity: an open live-update stream must not keep a session
+    alive past its idle limit."""
+    session = db.get(AuthSession, session_id, populate_existing=True)
+    if session is None or session.revoked_at is not None or session.user.disabled:
+        return False
+    now = utcnow()
+    return now < session.expires_at and now - session.last_seen_at < timedelta(hours=settings.session_idle_hours)
 
 
 def logout(db: Session, session: AuthSession) -> None:

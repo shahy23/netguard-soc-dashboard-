@@ -1,8 +1,8 @@
 // Runs the dashboard's own page calculations on flows from the backend API and prints the results as JSON.
 // tests/test_stats_parity.py compares them with /api/overview, /api/analytics, /api/devices, /api/map.
 //
-// Imported as they are: src/utils/stats.js, alerts.js, deviceStats.js, devices.js, labels.js, network.js and
-// src/network-map/buildGraph.js. The parts that live inside React components (the useMemo blocks of
+// Imported as they are: Frontend/src/utils/stats.js, alerts.js, deviceStats.js, devices.js, labels.js, network.js and
+// Frontend/src/network-map/buildGraph.js. The parts that live inside React components (the useMemo blocks of
 // OverviewPage, AnalyticsPage, DeviceDetailPage, summarize() of ComparePeriods, and matches()/timeWindow() of
 // useFilters.jsx) can't be imported without React, so they are copied below unchanged. Keep them in step.
 //
@@ -45,7 +45,7 @@ const allFlows = input.flows.map((f) => ({
 let newestMs = null
 for (const item of allFlows) if (item.tsMs != null) newestMs = newestMs == null ? item.tsMs : Math.max(newestMs, item.tsMs)
 
-// ---- copied from src/hooks/useFilters.jsx -------------------------------------------------------------
+// ---- copied from Frontend/src/hooks/useFilters.jsx -------------------------------------------------------------
 const TIME_RANGES = [
   { id: 'all', text: 'All', ms: null }, { id: '5m', text: '5 min', ms: 5 * 60000 }, { id: '15m', text: '15 min', ms: 15 * 60000 },
   { id: '1h', text: '1 hour', ms: 3600000 }, { id: '6h', text: '6 hours', ms: 6 * 3600000 }, { id: '24h', text: '24 hours', ms: 24 * 3600000 },

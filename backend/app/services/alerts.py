@@ -1,6 +1,6 @@
 """Alerts: grouping malicious flows, keeping the counts right, and analyst actions.
 
-Grouping is the dashboard's own rule (src/utils/alerts.js): same label, same source IP, same destination IP
+Grouping is the dashboard's own rule (Frontend/src/utils/alerts.js): same label, same source IP, same destination IP
 = one alert, with the same "ALR-xxxxxx" id the dashboard computes, so an alert keeps its id in both.
 """
 from __future__ import annotations
@@ -17,17 +17,17 @@ NO_LABEL_TEXT = "Unclassified"
 
 
 def label_text(label: str | None) -> str:
-    """labelText() in src/utils/labels.js."""
+    """labelText() in Frontend/src/utils/labels.js."""
     return NO_LABEL_TEXT if label is None or str(label).strip() == "" else str(label)
 
 
 def alert_key(label: str | None, src_ip: str, dst_ip: str) -> str:
-    """alertKey() in src/utils/alerts.js."""
+    """alertKey() in Frontend/src/utils/alerts.js."""
     return f"{label_text(label)}|{src_ip}|{dst_ip}"
 
 
 def short_hash(text: str) -> str:
-    """shortHash() in src/utils/alerts.js: djb2 over UTF-16 code units, unsigned 32-bit, base 36,
+    """shortHash() in Frontend/src/utils/alerts.js: djb2 over UTF-16 code units, unsigned 32-bit, base 36,
     upper case, padded to 6 and the last 6 characters kept."""
     value = 5381
     data = text.encode("utf-16-le")

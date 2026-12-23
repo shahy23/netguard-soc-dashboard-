@@ -22,7 +22,7 @@ def _job(db: Session, job_id: int) -> AnalysisJob:
 def _publish(db: Session, bus: EventBus | None, job_id: int) -> AnalysisJob:
     job = _job(db, job_id)
     if bus:
-        bus.publish("job", job_json(job))
+        bus.publish("job", job_json(job, job.capture.file_name), db)
     return job
 
 

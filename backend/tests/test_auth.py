@@ -1,4 +1,4 @@
-"""Sign in, sessions, sign out, password change: the contract the dashboard's src/api/auth.js expects."""
+"""Sign in, sessions, sign out, password change: the contract the dashboard's Frontend/src/api/auth.js expects."""
 from datetime import timedelta
 
 from sqlalchemy import select, text, update

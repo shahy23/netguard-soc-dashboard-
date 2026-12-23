@@ -1,6 +1,6 @@
 """Packet Analyzer queries over packet_index, and one packet decoded from the capture file.
 
-The filters are the Packet Analyzer page's own (src/pages/PacketAnalyzerPage.jsx):
+The filters are the Packet Analyzer page's own (Frontend/src/pages/PacketAnalyzerPage.jsx):
     ip      part of the source or destination address
     port    source or destination port, exactly
     proto   the Protocol column (DNS, HTTP, TLS, TCP, UDP, ICMP, ARP, ...)
@@ -22,7 +22,7 @@ from ..models import AnalysisJob, Capture, PacketIndex
 from ..packets.decode import decode_frame, display_protocol, packet_key, tcp_flag_text
 from ..packets.reader import CaptureDamaged, read_packet
 
-# Same time steps and target bucket count as timeBuckets() in src/utils/stats.js (the page asks for 80).
+# Same time steps and target bucket count as timeBuckets() in Frontend/src/utils/stats.js (the page asks for 80).
 STEPS_MS = [1000, 5000, 10000, 30000, 60000, 300000, 900000, 1800000, 3600000, 3 * 3600000, 6 * 3600000,
             12 * 3600000, 86400000]
 BUCKETS_TARGET = 80

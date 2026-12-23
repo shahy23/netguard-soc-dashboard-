@@ -68,9 +68,11 @@ def test_job_runs_queued_indexing_done(client, users, runner):
     assert any("File verified" in line for line in j["log_tail"])
     # every change was announced, in order, with progress never going back
     seen = []
+    first_kind, added = events.get_nowait()                  # the upload announces the capture first
+    assert first_kind == "capture" and added["action"] == "added"
     while not events.empty():
         kind, data = events.get_nowait()
-        assert kind == "job" and data["id"] == job_id
+        assert kind == "job" and data["id"] == job_id and data["capture_file_name"]
         seen.append((data["state"], data["progress"]))
     states = [s for i, (s, _) in enumerate(seen) if i == 0 or s != seen[i - 1][0]]
     assert states == ["queued", "indexing", "done"]

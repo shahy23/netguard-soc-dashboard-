@@ -85,10 +85,10 @@ def _needs(me: Signed, permission: Permission, what: str) -> None:
                        {"permission": permission.value})
 
 
-def _publish(request: Request, data: dict) -> None:
+def _publish(request: Request, db: Session, data: dict, change: str) -> None:
     bus = getattr(request.app.state, "bus", None)
     if bus is not None:
-        bus.publish("alert", data)
+        bus.publish("alert", {**data, "change": change}, db)
 
 
 @router.patch("/{alert_id}")
@@ -110,16 +110,19 @@ def change_alert(alert_id: str, body: AlertChange, request: Request, db: Session
         _needs(me, Permission.ALERTS_MANAGE, "Assigning an alert")
 
     author = me.user.username
+    assign_change = assignee != alert.assignee
     if status_change:
         add_event(db, alert, "status", alert.status, body.status, None, author)
         alert.status = body.status
-    if assignee != alert.assignee:
+    if assign_change:
         add_event(db, alert, "assign", alert.assignee, assignee, None, author)
         alert.assignee = assignee
     db.flush()
     data = svc.alert_detail(db, alert)
+    change = "+".join(name for name, changed in (("status", status_change), ("assign", assign_change)) if changed)
+    if change:                                   # nothing changed: nothing to announce
+        _publish(request, db, {k: v for k, v in data.items() if k not in ("events", "captures")}, change)
     db.commit()
-    _publish(request, {k: v for k, v in data.items() if k not in ("events", "captures")})
     return data
 
 
@@ -138,6 +141,6 @@ def add_note(alert_id: str, body: NoteIn, request: Request, db: Session = Depend
     event = add_event(db, alert, "note", None, None, text, me.user.username)
     db.flush()
     data = svc.event_json(event)
+    _publish(request, db, {**svc.one_alert_json(db, alert), "note": data}, "note")
     db.commit()
-    _publish(request, svc.one_alert_json(db, alert))
     return data

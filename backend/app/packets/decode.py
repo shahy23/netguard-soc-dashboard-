@@ -1,5 +1,5 @@
 """Decodes one Ethernet frame for display. A line-by-line port of decodeFrame() in the dashboard's
-src/importers/pcap.js, so the backend shows exactly what the browser showed: same protocol names, same
+Frontend/src/importers/pcap.js, so the backend shows exactly what the browser showed: same protocol names, same
 one-line info, same conversation key. tests/test_decoder_parity.py runs both decoders on the same
 captures and compares every packet.
 

@@ -18,6 +18,7 @@ from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from ..errors import ApiError, not_found
+from ..events import record
 from ..models import Alert, AlertFlow, AnalysisJob, Capture, Flow, PipelineRun, utcnow
 from ..services.alerts import add_event, alert_key, new_alert_id, refresh_alerts
 from .reader import Results, ResultsError
@@ -56,7 +57,7 @@ def check_labels(results: Results, known: set[str]) -> None:
                            [f"known labels: {', '.join(sorted(known))}"])
 
 
-def store_results(db: Session, job: AnalysisJob, results: Results, started_at=None) -> StoreSummary:
+def store_results(db: Session, job: AnalysisJob, results: Results, started_at=None, bus=None) -> StoreSummary:
     t0 = time.monotonic()
     # Alerts this result will feed, as they are now (to tell new activity from a replacement of the same data).
     keys = {alert_key(f.label, f.src_ip, f.dst_ip) for f in results.flows if not f.benign}
@@ -137,6 +138,8 @@ def store_results(db: Session, job: AnalysisJob, results: Results, started_at=No
                            benign=len(results.flows) - malicious, malicious=malicious, labels=labels,
                            alerts_new=new_count, alerts_updated=len(alerts) - new_count, alerts_reopened=reopened,
                            alerts_deleted=counts["deleted"], replaced_runs=len(old_runs), warnings=results.warnings)
+    alert_ids = sorted(a.id for a in alerts.values())
+    record(db, "results", {**summary.as_dict(), "alert_ids": alert_ids[:1000], "alert_count": len(alert_ids)}, bus)
     log.info("Stored run %s for job %s: %s flows (%s malicious), %s new alerts, %s updated, %s reopened, %s deleted",
              run.id, job.id, summary.flows, malicious, new_count, summary.alerts_updated, reopened, counts["deleted"])
     return summary

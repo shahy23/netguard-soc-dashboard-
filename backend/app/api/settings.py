@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -52,7 +52,7 @@ def get_settings(db: Session = Depends(get_db), _me: Signed = Depends(require(Pe
 
 
 @router.put("", response_model=SettingsOut)
-def put_settings(update: SettingsUpdate, db: Session = Depends(get_db),
+def put_settings(update: SettingsUpdate, request: Request, db: Session = Depends(get_db),
                  _me: Signed = Depends(require(Permission.SETTINGS_WRITE))):
     for key, value in update.model_dump(exclude_unset=True, exclude_none=True).items():
         row = db.get(Setting, key)
@@ -61,4 +61,6 @@ def put_settings(update: SettingsUpdate, db: Session = Depends(get_db),
         else:
             row.value = json.dumps(value)
     db.flush()
-    return read_settings(db)
+    current = read_settings(db)
+    request.app.state.bus.publish("settings", current, db)
+    return current

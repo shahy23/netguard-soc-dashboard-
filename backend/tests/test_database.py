@@ -9,7 +9,7 @@ from app.models import AnalysisJob, Base, Capture, PipelineRun, Flow, Alert, Ale
 
 EXPECTED_TABLES = {"captures", "analysis_jobs", "pipeline_runs", "flows", "alerts", "alert_flows",
                    "alert_events", "packet_index", "devices", "segments", "settings", "users", "auth_sessions",
-                   "alembic_version"}
+                   "events", "alembic_version"}
 
 
 @pytest.mark.fresh_db

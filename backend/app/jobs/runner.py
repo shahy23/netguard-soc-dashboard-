@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import Settings
@@ -203,7 +203,6 @@ class JobRunner:
                                      .where(AnalysisJob.id == job_id, AnalysisJob.state == "queued")
                                      .values(state=first_state, progress=0, started_at=utcnow(), finished_at=None,
                                              error=None, cancel_requested=False, log_path=log_path)).rowcount
-                db.commit()
                 if not claimed:
                     continue                     # cancelled or deleted a moment ago: try the next one
                 job = db.get(AnalysisJob, job_id)
@@ -215,9 +214,12 @@ class JobRunner:
 
     def _set_state(self, job_id: int, state: str, progress: int) -> None:
         with self.session_factory() as db:
-            db.execute(update(AnalysisJob).where(AnalysisJob.id == job_id).values(state=state, progress=progress))
-            db.commit()
-            self._publish(db, job_id)
+            changed = db.execute(update(AnalysisJob)
+                                 .where(AnalysisJob.id == job_id,
+                                        or_(AnalysisJob.state != state, AnalysisJob.progress != progress))
+                                 .values(state=state, progress=progress)).rowcount
+            if changed:                          # e.g. two stages that both show "indexing" at 10 %
+                self._publish(db, job_id)
 
     def _report_progress(self, job_id: int, progress: int) -> None:
         now = time.monotonic()
@@ -225,10 +227,10 @@ class JobRunner:
             return
         self._last_progress[job_id] = now
         with self.session_factory() as db:
-            db.execute(update(AnalysisJob).where(AnalysisJob.id == job_id, AnalysisJob.progress < progress)
-                       .values(progress=progress))
-            db.commit()
-            self._publish(db, job_id)
+            moved = db.execute(update(AnalysisJob).where(AnalysisJob.id == job_id, AnalysisJob.progress < progress)
+                               .values(progress=progress)).rowcount
+            if moved:                            # same number as before: nothing to announce
+                self._publish(db, job_id)
 
     def _check_cancel(self, job_id: int, force: bool = False) -> None:
         if self._stop.is_set():
@@ -247,20 +249,20 @@ class JobRunner:
             values["progress"] = progress
         with self.session_factory() as db:
             db.execute(update(AnalysisJob).where(AnalysisJob.id == job_id).values(**values))
-            db.commit()
             self._publish(db, job_id)
 
     def _requeue(self, job_id: int) -> None:
         with self.session_factory() as db:
             db.execute(update(AnalysisJob).where(AnalysisJob.id == job_id)
                        .values(state="queued", progress=0, started_at=None, finished_at=None))
-            db.commit()
             self._publish(db, job_id)
 
     def _publish(self, db: Session, job_id: int) -> None:
+        """Records the job's new state with the change and commits both together."""
         job = db.get(AnalysisJob, job_id, populate_existing=True)
         if job is not None:
-            self.bus.publish("job", job_json(job))
+            self.bus.publish("job", job_json(job, job.capture.file_name), db)
+        db.commit()
 
 
 def recover_interrupted(session_factory: sessionmaker[Session]) -> dict[str, int]:

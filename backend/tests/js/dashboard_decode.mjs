@@ -1,4 +1,4 @@
-// Runs the dashboard's own packet decoder (src/importers/pcap.js) on a capture file and prints one JSON
+// Runs the dashboard's own packet decoder (Frontend/src/importers/pcap.js) on a capture file and prints one JSON
 // line per packet. tests/test_decoder_parity.py compares this with the backend's Python port.
 //   node dashboard_decode.mjs <capture file>
 import { readFileSync } from 'node:fs'

@@ -103,6 +103,7 @@ class Flow(Base):
         UniqueConstraint("run_id", "flow_key", name="uq_flows_run_flow_key"),
         Index("ix_flows_run_ts", "run_id", "ts"),
         Index("ix_flows_src_dst", "src_ip", "dst_ip"),
+        Index("ix_flows_ts", "ts", "id"),       # newest-first lists (the dashboard loads the newest flows)
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -249,3 +250,18 @@ class AuthSession(Base):
     client_ip: Mapped[str | None] = mapped_column(String(45))
 
     user: Mapped[User] = relationship(back_populates="sessions")
+
+
+# --- Live updates (phase 8) ------------------------------------------------------------------
+class Event(Base):
+    """One change the dashboard should hear about (job progress, new results, an alert changed, ...).
+    Written in the same transaction as the change, so it exists only if the change was committed.
+    AUTOINCREMENT: ids never come back after deletion, so a browser resuming from "last id N" is never confused;
+    and with SQLite's single writer, ids follow commit order."""
+    __tablename__ = "events"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    data: Mapped[str] = mapped_column(Text)                       # JSON
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
